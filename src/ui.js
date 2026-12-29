@@ -2,7 +2,8 @@
   const $ = id => document.getElementById(id);
   const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const k in attrs || {}) k.startsWith('on') ? n.addEventListener(k.slice(2), attrs[k]) : n.setAttribute(k, attrs[k]); n.append(...kids.filter(x => x != null)); return n; };
   const store = { get(k, d) { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k))); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-  const settings = store.get('patwal', { volume: 0.7, subtitles: true, speech: true, density: 40, quality: 'high', vehicle: { patwal: 'sedanP', vip: 'sedanV' } });
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const settings = store.get('patwal', { volume: 0.7, subtitles: true, speech: true, density: mobile ? 20 : 40, quality: mobile ? 'low' : 'high', vehicle: { patwal: 'sedanP', vip: 'sedanV' } });
   let game = null, view = null, audio = null, camMode = 0, paused = false, running = false, last = 0, acc = 0, lastConfig = null;
   const keys = {}, touch = {};
   const app = PW.app = { get game() { return game; }, get audio() { return audio; }, get view() { return view; }, settings, heard: [] };
@@ -15,7 +16,8 @@
   const card = (title, text, fn, cls) => el('button', { class: 'card ' + (cls || ''), type: 'button', onclick: fn }, el('b', {}, title), el('span', {}, text));
 
   function mainMenu() {
-    running = false; stopSounds(); $('hud').hidden = true;
+    running = false; stopSounds();
+    if (view) { view.dispose(); view = null; } $('hud').hidden = true;
     screen('PATWAL INDONESIA', 'Escort and driving simulation. All VIP characters are fictional.',
       el('div', { class: 'menu' },
         btn('Play', () => lastConfig ? start(lastConfig) : roleSelect(), 'primary'), btn('Choose Role', roleSelect),
@@ -24,7 +26,7 @@
         btn('Garage', () => garage('patwal')), btn('Settings', settingsScreen)));
   }
   function roleSelect(free) {
-    const go = r => free === true ? start({ role: r, mission: null }) : setup(r);
+    const go = r => free === true ? start({ role: r, mission: null, vehicle: settings.vehicle[r] }) : setup(r);
     screen(free === true ? 'Free Roam: choose a role' : 'Choose Role', null,
       el('div', { class: 'cards big' },
         card('Patwal Officer', 'Lead the convoy. Sirens, warning lights, loudspeaker, radio. Chase camera.', () => go('patwal'), 'patwal'),
@@ -75,7 +77,7 @@
         btn('Settings', () => settingsScreen(pauseMenu)), btn('Restart', () => start(lastConfig)), btn('Main menu', mainMenu)));
   }
   function resume() { paused = false; $('screen').hidden = true; last = performance.now(); if (audio) audio.ctx.resume(); }
-  function stopSounds() { if (audio) for (const k of Object.keys(audio.active)) audio.hold(k, null); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function stopSounds() { clearTimeout(annT); clearTimeout(endT); if (audio) for (const k of Object.keys(audio.active)) audio.hold(k, null); if (window.speechSynthesis) speechSynthesis.cancel(); }
 
   function initAudio() {
     if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = PW.makeAudio(new AC(), { volume: settings.volume, panning: 'HRTF' }); }
@@ -88,7 +90,7 @@
     const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = PW.clamp(pitch, 0.5, 2); u.rate = rate; u.volume = PW.clamp(volume * settings.volume, 0, 1);
     speechSynthesis.speak(u); return true;
   }
-  let inside = false, subT = 0, annT = 0;
+  let inside = false, annT, endT;
   function subtitle(who, text, kind) {
     if (!settings.subtitles) return;
     const box = $('subs'); const line = el('div', { class: 'sub-line ' + kind }, el('b', {}, who + ': '), text);
@@ -98,10 +100,10 @@
   function wire(bus) {
     bus.on('radio', m => { app.heard.push(['radio', m.text]); $('radioLast').textContent = m.who + ': ' + m.text; $('radioDot').classList.add('on'); clearTimeout(app.rt); app.rt = setTimeout(() => $('radioDot').classList.remove('on'), 2500); if (audio && game) audio.shot('radio', game.player.x, game.player.z, { level: 0.08 }); });
     bus.on('speech', e => { app.heard.push(['speech', e.text]); subtitle(e.persona.name, e.text, 'npc'); if (!audio) return; const said = speak(e.text, e.persona.pitch, e.persona.rate, e.gain * (inside ? 0.6 : 1)); if (!said) audio.shot('speech', e.x, e.z, { level: 0.5, inside, pitch: e.persona.pitch, rate: e.persona.rate, syllables: e.text.length / 3 }); });
-    bus.on('announce', a => { app.heard.push(['announce', a.text]); subtitle('TOA', a.text, 'toa'); if (!audio) return; const said = !!idVoice() && settings.speech; audio.shot('toa', a.x, a.z, { level: 0.6, inside, own: true, syllables: a.text.length / 3, chimeOnly: said }); if (said) { speechSynthesis.cancel(); setTimeout(() => speak(a.text, 0.9, 1, inside ? 0.6 : 1), 350); } });
+    bus.on('announce', a => { app.heard.push(['announce', a.text]); subtitle('TOA', a.text, 'toa'); if (!audio) return; const said = !!idVoice() && settings.speech; audio.shot('toa', a.x, a.z, { level: 0.6, inside, own: true, syllables: a.text.length / 3, chimeOnly: said }); if (said) { speechSynthesis.cancel(); annT = setTimeout(() => speak(a.text, 0.9, 1, inside ? 0.6 : 1), 350); } });
     bus.on('sound', s => { if (audio) audio.shot(s.name, s.x, s.z, { own: s.own, inside, level: s.name === 'whistle' ? 0.25 : 0.3 }); });
     bus.on('penalty', p => toast(p.text));
-    bus.on('mission_end', r => setTimeout(() => {
+    bus.on('mission_end', r => endT = setTimeout(() => {
       paused = true; stopSounds();
       screen(r.failed ? 'Mission failed' : 'Mission complete', `Score ${r.score}/100 · ${Math.round(r.time)} s · comfort ${Math.round(r.stats.comfort)} · reputation ${Math.round(r.stats.reputation)} · collisions ${r.stats.collisions}`,
         el('div', { class: 'row' }, btn('Retry', () => start(lastConfig), 'primary'), btn('Main menu', mainMenu)));
@@ -112,14 +114,25 @@
 
   function start(cfg) {
     lastConfig = cfg; initAudio(); stopSounds();
-    if (view) view.dispose();
+    if (view) { view.dispose(); view = null; }
     const bus = PW.makeBus(); wire(bus);
+    clearTimeout(toastT); $('toast').hidden = true;
+    inside = false;
     $('subs').innerHTML = ''; $('radioLast').textContent = ''; app.heard.length = 0;
     game = PW.makeGame(Object.assign({ density: settings.density, bus, seed: (Date.now() % 100000) || 1 }, cfg));
     // the opening radio call was emitted during construction
     if (game.radio.length) $('radioLast').textContent = game.radio[game.radio.length - 1].who + ': ' + game.radio[game.radio.length - 1].text;
     const old = $('view'), canvas = old.cloneNode(); old.replaceWith(canvas);
-    view = PW.makeRenderer(canvas, game, settings.quality); view.resize(innerWidth, innerHeight);
+    try {
+      view = PW.makeRenderer(canvas, game, settings.quality);
+      view.resize(innerWidth, innerHeight);
+    } catch (error) {
+      console.error(error);
+      running = false;
+      $('hud').hidden = true;
+      screen('Tampilan 3D gagal dimuat', 'Periksa dukungan WebGL dan akselerasi grafis browser.', btn('Main menu', mainMenu));
+      return;
+    }
     camMode = 0; paused = false; running = true;
     $('screen').hidden = true; $('hud').hidden = false; $('radioMenu').hidden = true; $('toaMenu').hidden = true;
     const patwal = game.role === 'patwal';

@@ -1,44 +1,102 @@
-# Patwal Indonesia (prototype)
-Open `dist/index.html` in a modern browser (PC or phone). No server or internet needed.
+# PATWAL INDONESIA
 
-## Build and test
-    npm install && node build.js
-    node --test test/sim.test.js      # simulation
-    python3 test/browser.py           # UI, controls, audio (needs Playwright + Chrome)
+Prototype simulasi berkendara dan pengawalan 3D berbasis browser dengan konteks lalu lintas Indonesia.
 
-## Controls
-WASD / arrows drive, Space brake, C camera, R radio, H horn, Esc pause.
-Patwal: 1 siren (wail > yelp > hi-lo > off), 2 tot-tot, 3 air horn (hold), 4 loudspeaker, L lights.
-VIP: Q / E indicators, X hazards. Touch buttons cover the same actions.
+## Mainkan versi tester
 
-## Implemented
-Two roles with separate vehicles, cameras, objectives, radio and HUD; 3 missions; free roam; garage; settings;
-left-hand traffic; signals; yielding; 3 traffic officers (stop, go, turn, whistle, walk, idle);
-ambulance and fire truck with priority over the convoy; NPC dialogue with cooldowns and 6 personas;
-synthesized positional audio with cabin muffling.
+Unduh [index.html](https://raw.githubusercontent.com/Rik315/Patwal-indonesia/main/dist/index.html) dan buka di browser dengan WebGL. Pilih **Choose Role**, pilih peran dan misi, lalu tekan **Start**. Gunakan tombol **Camera** untuk berganti sudut pandang. Panduan uji tersedia di [TESTING.md](TESTING.md).
 
-## Test coverage (your 11 items)
-| # | Item | How it was checked |
-|---|---|---|
-| 1 | Both roles | sim + browser; all 3 missions completed in each role by a scripted driver (traffic off) |
-| 2 | Role vehicles and controls | sim + browser |
-| 3 | Civilian reactions | sim (yield); dialogue observed in browser |
-| 4 | Dialogue cooldown | sim |
-| 5 | 3D audio | offline render: distance, left/right, cabin muffling |
-| 6 | Siren controls | browser |
-| 7 | Loudspeaker | sim + browser + offline render |
-| 8 | Police animations | sim states and poses; screenshots |
-| 9 | AI obeys officer | sim |
-| 10 | Emergency priority | sim |
-| 11 | PC and mobile | Chrome at 1280x720, 960x540, emulated 390x844 and 844x390 |
+## Persyaratan pengembangan
 
-## Known limits
-- Not tested on a physical phone, in Safari or Firefox; frame rate on low-end phones is unmeasured.
-- Nobody has listened to the audio by ear; tests measure the signal only. All sounds are synthesized placeholders.
-- Spoken words use the browser's Indonesian voice if one exists (not positional or muffled); otherwise a murmur plus subtitles.
-- Convoy vehicles follow the leader's trail and do not steer around obstacles. Collisions are simplified.
-- Art is low-poly; the city is a 5x5 grid.
+- Node.js 20 atau lebih baru
+- npm
+- Browser modern dengan dukungan WebGL
 
-## Replacing sounds
-`engine.setSample(name, audioBuffer)` in `src/audio.js`: wail, yelp, hilo, tot, airhorn, horn, whistle, radio, toa, speech.
-Use only recordings you have the right to use.
+## Menjalankan proyek
+
+Install dependency:
+
+```bash
+npm ci
+```
+
+Build game menjadi satu file HTML:
+
+```bash
+npm run build
+```
+
+Buka `dist/index.html` di browser. Jalankan `npm run dev` untuk membuka server lokal di http://127.0.0.1:4173. Muat ulang halaman untuk membangun ulang game.
+
+## Pengujian
+
+Jalankan pengujian simulasi dan build:
+
+```bash
+npm test
+```
+
+Jalankan pengujian simulasi saja:
+
+```bash
+npm run test:sim
+```
+
+Pengujian browser memerlukan Python dengan Playwright. Atur `CHROME_BIN` untuk memakai Chrome lokal atau instal Chromium seperti berikut.
+
+```bash
+python3 -m pip install playwright==1.51.0
+python3 -m playwright install chromium
+npm run build
+npm run test:browser
+```
+
+GitHub Actions menjalankan instalasi dependency, test otomatis, verifikasi HTML hasil build, serta uji Chrome pada push ke branch utama/perbaikan serta pull request ke `main`.
+
+## Spesifikasi teknis versi tester
+
+- Target desktop dan browser seluler dengan input keyboard dan sentuh. Simulasi berjalan pada langkah tetap 1/30 detik. Renderer Three.js menggunakan WebGL.
+- Perangkat dengan pointer utama kasar memakai preset low dan 20 kendaraan. Desktop memakai high dan 40 kendaraan. Pilihan tersimpan di Settings dan berlaku saat sesi berikutnya.
+- Patwal memiliki kamera Chase, Cockpit dan Drone. VIP memiliki Cockpit, Passenger seat dan Chase.
+- Target visual realistis. Versi tester menggunakan geometri prosedural dengan roda silinder dan detail pelek pada preset high.
+- Build mandiri menyematkan seluruh modul dan Three.js. Setiap perubahan sumber yang memengaruhi game harus disertai hasil `npm run build`.
+
+## Kontrol
+
+- WASD / tombol panah: berkendara
+- Space: rem
+- C: ganti kamera
+- R: radio
+- H: klakson
+- Esc: jeda
+
+Patwal: 1 sirene, 2 tot-tot, 3 air horn (tahan), 4 pengeras suara, L lampu.
+VIP: Q / E sein, X hazard. Tombol layar mendukung kontrol sentuh.
+
+## Fitur prototipe saat ini
+
+- Dua peran: petugas Patwal dan pengemudi VIP
+- Kendaraan, kamera, objektif, radio, dan HUD sesuai peran
+- Tiga misi dan mode berkendara bebas
+- Lalu lintas kiri, lampu lalu lintas, dan kendaraan yang memberi jalan
+- Petugas pengatur lalu lintas, ambulans, dan mobil pemadam
+- Dialog NPC dan audio sintetis
+
+## Batasan yang diketahui
+
+- Visual kendaraan dan kota masih low-poly; kota menggunakan grid 5×5.
+- Konvoi mengikuti jejak kendaraan pemimpin dan belum menghindari rintangan secara mandiri.
+- Tabrakan dan fisika berkendara masih disederhanakan.
+- Pengujian browser lintas perangkat memerlukan lingkungan browser tersendiri; belum membuktikan performa di semua ponsel fisik.
+- Audio masih berupa placeholder sintetis.
+
+## Struktur utama
+
+- `src/`: logika simulasi, dunia, kendaraan, audio, renderer, dan UI
+- `test/`: pengujian simulasi dan browser
+- `build.js`: bundler sederhana untuk menghasilkan `dist/index.html`
+- `dist/`: hasil build yang dapat dibuka di browser
+
+## Mengganti sampel audio
+
+Gunakan `engine.setSample(name, audioBuffer)` di `src/audio.js` untuk mengganti sampel. Pastikan rekaman memiliki izin penggunaan yang sesuai.

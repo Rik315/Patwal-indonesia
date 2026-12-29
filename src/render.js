@@ -57,11 +57,24 @@
     const red = new T.MeshBasicMaterial({ color: 0xff2030 }), blue = new T.MeshBasicMaterial({ color: 0x2060ff });
     const dimR = new T.MeshBasicMaterial({ color: 0x551016 }), dimB = new T.MeshBasicMaterial({ color: 0x101c55 });
     const glass = new T.MeshLambertMaterial({ color: 0x223040 });
+    const tireGeometry = new T.CylinderGeometry(1, 1, 1, quality === 'low' ? 10 : 20);
+    tireGeometry.rotateZ(Math.PI / 2);
+    function tire(parent, x, z, radius, width) {
+      const mesh = new T.Mesh(tireGeometry, mat(0x17191c));
+      mesh.scale.set(width, radius, radius);
+      mesh.position.set(x, radius, z);
+      parent.add(mesh);
+      if (quality !== 'low') {
+        const hub = new T.Mesh(tireGeometry, mat(0x9aa2ad));
+        hub.scale.set(1.04, 0.58, 0.58);
+        mesh.add(hub);
+      }
+    }
     function vehicle(v, police) {
       const root = new T.Group(), ex = new T.Group(); root.add(ex); root.userData.ex = ex;
       const L = v.len, w = v.wid, c = v.color;
       if (v.kind === 'moto') {
-        for (const z of [L * 0.36, -L * 0.36]) box(ex, 0.18, 0.6, 0.6, 0x111111, 0, 0.3, z);
+        for (const z of [L * 0.36, -L * 0.36]) tire(ex, 0, z, 0.3, 0.18);
         box(ex, 0.4, 0.45, L * 0.7, c, 0, 0.65, 0); box(ex, 0.42, 0.6, 0.3, police ? 0xdfe8f5 : 0x222222, 0, 1.25, -0.15);
         box(ex, 0.34, 0.34, 0.34, police ? 0xffffff : 0x18a558, 0, 1.75, -0.12);
       } else {
@@ -73,7 +86,7 @@
           box(ex, w * 0.92, tall * 0.65, cl, glass, 0, 1.05 + tall * 0.32, cz); box(ex, w * 0.94, 0.14, cl * 0.96, c, 0, 1.1 + tall * 0.65, cz);
           if (v.kind === 'ambulance') box(ex, w + 0.02, 0.25, L * 0.7, 0xd0202a, 0, 0.85, -0.2);
         }
-        for (const x of [-w / 2, w / 2]) for (const z of [L * 0.32, -L * 0.32]) box(ex, 0.3, 0.75, 0.75, 0x111111, x, 0.38, z);
+        for (const x of [-w / 2, w / 2]) for (const z of [L * 0.32, -L * 0.32]) tire(ex, x * 0.92, z, 0.375, 0.26);
         box(ex, w * 0.8, 0.14, 0.06, 0xfff6c0, 0, 0.85, L / 2 + 0.02); box(ex, w * 0.8, 0.14, 0.06, 0x8a1010, 0, 0.85, -L / 2 - 0.02);
       }
       if (police || v.kind === 'fire' || v.kind === 'ambulance') {
@@ -160,7 +173,10 @@
         renderer.render(scene, camera);
         return { name, inside };
       },
-      dispose() { renderer.dispose(); }
+      dispose() {
+        renderer.dispose();
+        renderer.forceContextLoss();
+      }
     };
   };
 })(globalThis.PW = globalThis.PW || {});

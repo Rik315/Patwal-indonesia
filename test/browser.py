@@ -1,3 +1,4 @@
+import os, shutil
 import pathlib, sys
 from playwright.sync_api import sync_playwright
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -27,12 +28,16 @@ AUDIO = """async () => {
 }"""
 
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--use-gl=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])
+    chrome = os.getenv('CHROME_BIN')
+    if not chrome and not pathlib.Path(p.chromium.executable_path).exists():
+        chrome = shutil.which('google-chrome') or shutil.which('chromium')
+    b = p.chromium.launch(executable_path=chrome, args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])
     for label, vp, touch in [('pc', {'width':1280,'height':720}, False), ('phone', {'width':390,'height':844}, True), ('phone-wide', {'width':844,'height':390}, True), ('small-window', {'width':960,'height':540}, False)]:
         ctx = b.new_context(viewport=vp, has_touch=touch, is_mobile=touch)
         pg = ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
         pg.goto(url); pg.wait_for_selector('#screen h1')
+        check(f'{label} graphics default', pg.evaluate('PW.app.settings.quality') == ('low' if touch else 'high'))
         for t in ['Play','Choose Role','Patwal Officer','VIP Driver','Mission Control','Free Roam','Garage','Settings']:
             check(f'{label} menu has {t}', pg.get_by_role('button', name=t, exact=True).count() == 1)
         pg.screenshot(path=str(shots/f'{label}-menu.png'))
@@ -44,7 +49,7 @@ with sync_playwright() as p:
         for role in ['patwal','vip']:
             if role == 'vip': pg.locator('.big .vip').click()
             else: pg.locator('.big .patwal').click()
-            pg.get_by_role('button', name='Start').click(); pg.wait_for_timeout(2500)
+            pg.get_by_role('button', name='Start').click(); pg.wait_for_function('PW.app.game.time > 0.3')
             check(f'{label} {role} runs', pg.evaluate('PW.app.game.time > 0.3 && PW.app.game.role') == role)
             vis = pg.evaluate("""[...document.querySelectorAll('#tools button,#horns button,.pad button')].filter(b=>b.offsetParent).map(b=>({t:b.textContent,r:b.getBoundingClientRect().toJSON()}))""")
             names = [v['t'] for v in vis]
@@ -53,14 +58,16 @@ with sync_playwright() as p:
             over = [(a['t'],c['t']) for i,a in enumerate(vis) for c in vis[i+1:] if a['r']['x'] < c['r']['right']-1 and c['r']['x'] < a['r']['right']-1 and a['r']['y'] < c['r']['bottom']-1 and c['r']['y'] < a['r']['bottom']-1]
             check(f'{label} {role} buttons on screen, not overlapping', not off and not over, (off, over[:4]) if off or over else '')
             x0 = pg.evaluate('[PW.app.game.player.x, PW.app.game.player.z]')
+            def wait_for_motion():
+                pg.wait_for_function('([x,z]) => Math.hypot(PW.app.game.player.x-x,PW.app.game.player.z-z)>1', arg=x0)
             if touch:
-                g = pg.locator('[data-hold=gas]'); g.dispatch_event('pointerdown', {'pointerId':1}) if False else None
+                g = pg.locator('[data-hold=gas]')
                 bb = g.bounding_box(); cdp = ctx.new_cdp_session(pg)
                 pt = [{'x':bb['x']+bb['width']/2,'y':bb['y']+bb['height']/2}]
-                cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':pt}); pg.wait_for_timeout(1500)
+                cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':pt}); wait_for_motion()
                 cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]})
             else:
-                pg.keyboard.down('KeyW'); pg.wait_for_timeout(1500); pg.keyboard.up('KeyW')
+                pg.keyboard.down('KeyW'); wait_for_motion(); pg.keyboard.up('KeyW')
             x1 = pg.evaluate('[PW.app.game.player.x, PW.app.game.player.z]')
             check(f'{label} {role} vehicle moves by {"touch" if touch else "keyboard"}', abs(x1[0]-x0[0])+abs(x1[1]-x0[1]) > 1)
             cams = []
@@ -83,8 +90,11 @@ with sync_playwright() as p:
             pg.locator('[data-act=radio]').click(); pg.locator('#radioMenu button').first.click(); pg.wait_for_timeout(200)
             check(f'{label} {role} radio', pg.evaluate("PW.app.heard.some(h=>h[0]=='radio')"))
             if role == 'vip':
-                for i in range(2): pg.locator('[data-act=camera]').click()
-                pg.locator('[data-act=camera]').click()
+                for action, value in [('left', -1), ('right', 1)]:
+                    pg.locator(f'[data-act={action}]').click()
+                    check(f'{label} VIP {action}', pg.evaluate('PW.app.game.indicator') == value)
+                pg.locator('[data-act=hazard]').click()
+                check(f'{label} VIP hazard', pg.evaluate('PW.app.game.hazard'))
             pg.locator('[data-act=pause]').click()
             t0 = pg.evaluate('PW.app.game.time'); pg.wait_for_timeout(500)
             check(f'{label} {role} pause stops time', pg.evaluate('PW.app.game.time') == t0)
