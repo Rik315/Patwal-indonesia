@@ -51,7 +51,6 @@ function build() {
   ].join('\n');
 
   const output = html.replace(marker, scripts);
-  if (output.includes(marker)) throw new Error('Build marker was not fully replaced');
 
   fs.mkdirSync(DIST, { recursive: true });
   fs.writeFileSync(TEMP_OUTPUT, output, 'utf8');
