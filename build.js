@@ -31,7 +31,7 @@ function readRequired(file) {
 function inlineScript(source, label) {
   if (!source.trim()) throw new Error('Build input is empty: ' + label);
   // Prevent an embedded closing tag from terminating the generated script element.
-  return '<script>\n' + source.replace(/<\\/script/gi, '<\\\\/script') + '\n</script>';
+  return '<script>\n' + source.replace(/<\/script/gi, '<\\/script') + '\n</script>';
 }
 
 function build() {
