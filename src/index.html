@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Patwal Indonesia</title>
+<meta name="claude:search" content="Patwal Indonesia is a 3D browser driving game about police escorts in an Indonesian city. Play as a Patwal officer or a VIP driver, use sirens, loudspeaker and radio, and give way to ambulances. Low-poly city with keyboard and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+:root{--ink:#eef3ff;--panel:#0f1a33e8;--line:#3b4d7a;--accent:#ffd23f;--blue:#2f6bff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b1226;color:var(--ink);font:15px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,select{font:inherit;color:var(--ink);background:#1b2a52;border:1px solid var(--line);border-radius:10px;padding:10px 14px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent)}
+#screen{position:fixed;inset:0;overflow:auto;display:flex;padding:16px;background:linear-gradient(160deg,#0b1226ee,#14244ae6);z-index:5}
+.panel{margin:auto;width:min(880px,100%);display:flex;flex-direction:column;gap:14px}
+h1{font-size:clamp(26px,5vw,42px);letter-spacing:.04em;border-left:8px solid var(--accent);padding-left:14px;line-height:1.1}
+h2{font-size:14px;margin:4px 0 6px;color:var(--accent)}
+.sub{opacity:.8}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.menu button{padding:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.primary{background:var(--accent);color:#14182a;border-color:var(--accent);font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.card{text-align:left;display:flex;flex-direction:column;gap:4px}
+.card span{opacity:.75;font-size:13px}
+.card.sel{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.big .card{min-height:200px;justify-content:flex-end;padding:20px}
+.big .card b{font-size:26px}
+.big .patwal{background:linear-gradient(170deg,#2455d6,#101b3d)}
+.big .vip{background:linear-gradient(170deg,#59451c,#14141a)}
+.form{display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#hud>*{position:fixed;z-index:2}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+#top{top:8px;left:8px;max-width:min(520px,calc(100% - 150px));font-size:13px}
+#role{color:var(--accent);font-weight:800}
+#objective{font-weight:700;font-size:14px}
+#map{top:8px;right:8px;width:128px;height:128px;transform:scaleX(-1);background:var(--panel);border-radius:10px}
+#speedBox{left:50%;transform:translateX(-50%);bottom:10px;text-align:center;min-width:96px}
+#speed{font-size:30px;font-weight:800;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+#tools{top:144px;right:8px;display:flex;flex-direction:column;gap:6px;width:128px}
+#tools button{padding:8px;font-size:13px;background:var(--panel)}
+#tools button.on{background:var(--blue)}
+body[data-role=vip] .patwalOnly,body[data-role=patwal] .vipOnly{display:none}
+#subs{left:50%;transform:translateX(-50%);bottom:170px;width:min(560px,calc(100% - 20px));display:flex;flex-direction:column;gap:4px;align-items:center;pointer-events:none}
+.sub-line{background:#000b;border-radius:8px;padding:5px 10px;text-align:center}
+.sub-line b{color:#9fe0ff}.sub-line.toa b{color:var(--accent)}
+.pop{left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92%);display:flex;flex-direction:column;gap:6px;z-index:4!important}
+#toast{top:40%;left:50%;transform:translateX(-50%);background:#a3202a;border-radius:8px;padding:8px 14px;font-weight:700;text-align:center}
+.pad{bottom:10px;display:flex;gap:8px;touch-action:none}
+.pad button{width:66px;height:66px;border-radius:50%;background:#0f1a33cc;font-size:22px;touch-action:none}
+.pad button.down{background:var(--blue)}
+#steer{left:10px}#pedals{right:10px}
+#horns{bottom:88px;right:10px;display:flex;gap:6px}
+#horns button{background:#0f1a33cc;touch-action:none;font-size:13px}
+@media (max-width:700px){#speedBox{bottom:88px;min-width:74px}#speed{font-size:22px}#subs{bottom:196px}#map{width:96px;height:96px}#tools{top:110px;width:96px}#top{max-width:calc(100% - 118px);font-size:12px}.pad button{width:62px;height:62px}.big .card{min-height:130px}}
+@media (max-height:640px){#horns{left:10px;right:auto}#map{width:84px;height:84px}#tools{top:98px;display:grid;grid-template-columns:1fr 1fr;width:176px}#subs{bottom:90px;width:min(420px,50%)}}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="top" class="box"><div><span id="role"></span> · <span id="camera"></span></div><div id="objective"></div><div id="status"></div><div id="traffic"></div><div><span id="radioDot">📻</span> <span id="radioLast"></span></div></div>
+  <canvas id="map" width="256" height="256" aria-label="Map"></canvas>
+  <div id="tools">
+    <button id="sirenBtn" class="patwalOnly" data-act="siren">Siren (1)</button>
+    <button class="patwalOnly" data-act="tot">Tot-tot (2)</button>
+    <button class="patwalOnly" data-act="lights">Lights (L)</button>
+    <button class="patwalOnly" data-act="toa">Loudspeaker (4)</button>
+    <button data-act="radio">Radio (R)</button>
+    <button class="vipOnly" data-act="left">← Signal</button>
+    <button class="vipOnly" data-act="right">Signal →</button>
+    <button class="vipOnly" data-act="hazard">Hazard (X)</button>
+    <button data-act="camera">Camera (C)</button>
+    <button data-act="pause">Pause</button>
+  </div>
+  <div id="speedBox" class="box"><span id="speed">0</span>km/h</div>
+  <div id="subs" aria-live="polite"></div>
+  <div id="toaMenu" class="pop box" hidden></div>
+  <div id="radioMenu" class="pop box" hidden></div>
+  <div id="toast" hidden></div>
+  <div id="horns"><button data-hold="horn">Horn</button><button class="patwalOnly" data-hold="airhorn">Air horn</button></div>
+  <div id="steer" class="pad"><button data-hold="left" aria-label="Steer left">◀</button><button data-hold="right" aria-label="Steer right">▶</button></div>
+  <div id="pedals" class="pad"><button data-hold="brake" aria-label="Brake or reverse">▼</button><button data-hold="gas" aria-label="Accelerate">▲</button></div>
+</div>
+<div id="screen"></div>
+<!--SCRIPTS-->
+</body></html>
