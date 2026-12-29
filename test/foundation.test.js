@@ -21,7 +21,7 @@ test('production build completes and emits a self-contained HTML file', () => {
 
   const html = fs.readFileSync(distFile, 'utf8');
   assert.ok(html.length > 100_000, 'bundled HTML should contain the Three.js runtime and game modules');
-  assert.equal(html.includes('<!--SCRIPTS-->'), false, 'build marker must be removed');
+  assert.ok(html.includes('<canvas id="view">'), 'game canvas should be present in output');
   assert.match(html, /THREE/);
   assert.match(html, /PW\.makeGame/);
   assert.match(html, /PW\.app/);
