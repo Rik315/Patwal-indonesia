@@ -16,15 +16,15 @@ test('production build completes and emits a self-contained HTML file', () => {
   });
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /Build successful: dist\\/index\\.html/);
+  assert.match(result.stdout, /Build successful: dist\/index\.html/);
   assert.ok(fs.existsSync(distFile), 'dist/index.html should exist');
 
   const html = fs.readFileSync(distFile, 'utf8');
   assert.ok(html.length > 100_000, 'bundled HTML should contain the Three.js runtime and game modules');
   assert.equal(html.includes('<!--SCRIPTS-->'), false, 'build marker must be removed');
   assert.match(html, /THREE/);
-  assert.match(html, /PW\\.makeGame/);
-  assert.match(html, /PW\\.app/);
+  assert.match(html, /PW\.makeGame/);
+  assert.match(html, /PW\.app/);
 });
 
 test('all modules required by the build are present', () => {
