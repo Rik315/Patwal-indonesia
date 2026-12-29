@@ -2,7 +2,11 @@
 
 Prototype simulasi berkendara dan pengawalan 3D berbasis browser dengan konteks lalu lintas Indonesia.
 
-## Persyaratan
+## Mainkan versi tester
+
+Unduh [index.html](https://raw.githubusercontent.com/Rik315/Patwal-indonesia/main/dist/index.html) dan buka di browser dengan WebGL. Pilih **Choose Role**, pilih peran dan misi, lalu tekan **Start**. Gunakan tombol **Camera** untuk berganti sudut pandang. Panduan uji tersedia di [TESTING.md](TESTING.md).
+
+## Persyaratan pengembangan
 
 - Node.js 20 atau lebih baru
 - npm
@@ -22,11 +26,11 @@ Build game menjadi satu file HTML:
 npm run build
 ```
 
-Buka `dist/index.html` di browser. Untuk pengembangan, jalankan ulang build setelah mengubah modul di `src/`.
+Buka `dist/index.html` di browser. Jalankan `npm run dev` untuk membuka server lokal di http://127.0.0.1:4173. Muat ulang halaman untuk membangun ulang game.
 
 ## Pengujian
 
-Jalankan seluruh pengujian otomatis:
+Jalankan pengujian simulasi dan build:
 
 ```bash
 npm test
@@ -38,13 +42,24 @@ Jalankan pengujian simulasi saja:
 npm run test:sim
 ```
 
-Pengujian browser opsional (memerlukan Python, Playwright, dan Google Chrome yang dapat dijalankan):
+Pengujian browser memerlukan Python dengan Playwright. Atur `CHROME_BIN` untuk memakai Chrome lokal atau instal Chromium seperti berikut.
 
 ```bash
+python3 -m pip install playwright==1.51.0
+python3 -m playwright install chromium
+npm run build
 npm run test:browser
 ```
 
-GitHub Actions menjalankan instalasi dependency, test otomatis, dan production build pada push ke branch utama/perbaikan serta pull request ke `main`.
+GitHub Actions menjalankan instalasi dependency, test otomatis, verifikasi HTML hasil build, serta uji Chrome pada push ke branch utama/perbaikan serta pull request ke `main`.
+
+## Spesifikasi teknis versi tester
+
+- Target desktop dan browser seluler dengan input keyboard dan sentuh. Simulasi berjalan pada langkah tetap 1/30 detik. Renderer Three.js menggunakan WebGL.
+- Perangkat dengan pointer utama kasar memakai preset low dan 20 kendaraan. Desktop memakai high dan 40 kendaraan. Pilihan tersimpan di Settings dan berlaku saat sesi berikutnya.
+- Patwal memiliki kamera Chase, Cockpit dan Drone. VIP memiliki Cockpit, Passenger seat dan Chase.
+- Target visual realistis. Versi tester menggunakan geometri prosedural dengan roda silinder dan detail pelek pada preset high.
+- Build mandiri menyematkan seluruh modul dan Three.js. Setiap perubahan sumber yang memengaruhi game harus disertai hasil `npm run build`.
 
 ## Kontrol
 

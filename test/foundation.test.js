@@ -38,3 +38,18 @@ test('all modules required by the build are present', () => {
     assert.ok(fs.existsSync(path.join(root, 'src', name + '.js')), 'missing src/' + name + '.js');
   }
 });
+
+test('dev server rebuilds the game without exposing project files', { timeout: 15000 }, async t => {
+  const { spawn } = require('node:child_process');
+  const { once } = require('node:events');
+  const server = spawn(process.execPath, ['dev.js'], {
+    cwd: root, env: { ...process.env, PORT: '0' }
+  });
+  t.after(() => server.kill());
+  const [line] = await once(server.stdout, 'data');
+  const url = line.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  const response = await fetch(url);
+  assert.equal(response.status, 200);
+  assert.ok(await response.text() === fs.readFileSync(distFile, 'utf8'));
+  assert.equal((await fetch(url + '/package.json')).status, 404);
+});

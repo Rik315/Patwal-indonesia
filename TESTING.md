@@ -4,7 +4,7 @@ Status: kandidat pengujian internal, bukan rilis final.
 
 ## Tujuan
 
-Memeriksa apakah prototipe dapat dibuka, dimainkan, dan diuji pada desktop serta perangkat sentuh. Pengujian otomatis tidak menggantikan uji manual pada perangkat fisik.
+Memeriksa apakah prototipe dapat dibuka, dimainkan, dan diuji pada desktop serta perangkat sentuh. CI menguji Chrome pada empat ukuran layar dengan keyboard dan emulasi sentuh. Gunakan daftar di bawah untuk uji perangkat fisik.
 
 ## Menjalankan build lokal
 
@@ -19,10 +19,10 @@ npm run build
 Buka `dist/index.html` di browser berbasis Chromium atau Firefox. Jika browser membatasi file lokal, jalankan server statis dari root proyek:
 
 ```bash
-npx http-server .
+npm run dev
 ```
 
-Lalu buka alamat lokal yang ditampilkan dan akses `/dist/`.
+Lalu buka alamat lokal yang ditampilkan.
 
 ## Skenario uji manual
 
