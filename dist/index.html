@@ -54,6 +54,25 @@ body[data-role=vip] .patwalOnly,body[data-role=patwal] .vipOnly{display:none}
 #horns button{background:#0f1a33cc;touch-action:none;font-size:13px}
 @media (max-width:700px){#speedBox{bottom:88px;min-width:74px}#speed{font-size:22px}#subs{bottom:196px}#map{width:96px;height:96px}#tools{top:110px;width:96px}#top{max-width:calc(100% - 118px);font-size:12px}.pad button{width:62px;height:62px}.big .card{min-height:130px}}
 @media (max-height:640px){#horns{left:10px;right:auto}#map{width:84px;height:84px}#tools{top:98px;display:grid;grid-template-columns:1fr 1fr;width:176px}#subs{bottom:90px;width:min(420px,50%)}}
+#toast{pointer-events:none}
+.pop{max-height:90vh;overflow:auto}
+@media(max-width:700px){
+  #horns{left:10px;right:auto}
+  #speedBox{bottom:10px;min-width:54px;padding:4px;font-size:11px}
+  .pad button{width:min(62px,17vw);height:min(62px,17vw);padding:0}
+  #tools button{padding:6px 2px;font-size:12px}
+}
+@media(max-height:640px) and (min-width:501px){
+  #top{max-width:calc(100% - 204px);font-size:11px}
+  #objective{font-size:12px}
+  #tools{top:84px;width:185px;gap:4px;grid-template-columns:1fr 1fr}
+  #tools button{padding:3px 1px;font-size:11px;height:clamp(30px,9vh,40px)}
+  #map{width:70px;height:70px}
+}
+@media(max-width:500px) and (max-height:640px){
+  #tools{width:96px;display:flex;gap:3px}
+  #tools button{padding:4px 1px}
+}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
@@ -947,11 +966,24 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const red = new T.MeshBasicMaterial({ color: 0xff2030 }), blue = new T.MeshBasicMaterial({ color: 0x2060ff });
     const dimR = new T.MeshBasicMaterial({ color: 0x551016 }), dimB = new T.MeshBasicMaterial({ color: 0x101c55 });
     const glass = new T.MeshLambertMaterial({ color: 0x223040 });
+    const tireGeometry = new T.CylinderGeometry(1, 1, 1, quality === 'low' ? 10 : 20);
+    tireGeometry.rotateZ(Math.PI / 2);
+    function tire(parent, x, z, radius, width) {
+      const mesh = new T.Mesh(tireGeometry, mat(0x17191c));
+      mesh.scale.set(width, radius, radius);
+      mesh.position.set(x, radius, z);
+      parent.add(mesh);
+      if (quality !== 'low') {
+        const hub = new T.Mesh(tireGeometry, mat(0x9aa2ad));
+        hub.scale.set(1.04, 0.58, 0.58);
+        mesh.add(hub);
+      }
+    }
     function vehicle(v, police) {
       const root = new T.Group(), ex = new T.Group(); root.add(ex); root.userData.ex = ex;
       const L = v.len, w = v.wid, c = v.color;
       if (v.kind === 'moto') {
-        for (const z of [L * 0.36, -L * 0.36]) box(ex, 0.18, 0.6, 0.6, 0x111111, 0, 0.3, z);
+        for (const z of [L * 0.36, -L * 0.36]) tire(ex, 0, z, 0.3, 0.18);
         box(ex, 0.4, 0.45, L * 0.7, c, 0, 0.65, 0); box(ex, 0.42, 0.6, 0.3, police ? 0xdfe8f5 : 0x222222, 0, 1.25, -0.15);
         box(ex, 0.34, 0.34, 0.34, police ? 0xffffff : 0x18a558, 0, 1.75, -0.12);
       } else {
@@ -963,7 +995,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
           box(ex, w * 0.92, tall * 0.65, cl, glass, 0, 1.05 + tall * 0.32, cz); box(ex, w * 0.94, 0.14, cl * 0.96, c, 0, 1.1 + tall * 0.65, cz);
           if (v.kind === 'ambulance') box(ex, w + 0.02, 0.25, L * 0.7, 0xd0202a, 0, 0.85, -0.2);
         }
-        for (const x of [-w / 2, w / 2]) for (const z of [L * 0.32, -L * 0.32]) box(ex, 0.3, 0.75, 0.75, 0x111111, x, 0.38, z);
+        for (const x of [-w / 2, w / 2]) for (const z of [L * 0.32, -L * 0.32]) tire(ex, x * 0.92, z, 0.375, 0.26);
         box(ex, w * 0.8, 0.14, 0.06, 0xfff6c0, 0, 0.85, L / 2 + 0.02); box(ex, w * 0.8, 0.14, 0.06, 0x8a1010, 0, 0.85, -L / 2 - 0.02);
       }
       if (police || v.kind === 'fire' || v.kind === 'ambulance') {
@@ -1050,7 +1082,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         renderer.render(scene, camera);
         return { name, inside };
       },
-      dispose() { renderer.dispose(); }
+      dispose() {
+        renderer.dispose();
+        renderer.forceContextLoss();
+      }
     };
   };
 })(globalThis.PW = globalThis.PW || {});
@@ -1061,7 +1096,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const $ = id => document.getElementById(id);
   const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const k in attrs || {}) k.startsWith('on') ? n.addEventListener(k.slice(2), attrs[k]) : n.setAttribute(k, attrs[k]); n.append(...kids.filter(x => x != null)); return n; };
   const store = { get(k, d) { try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k))); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-  const settings = store.get('patwal', { volume: 0.7, subtitles: true, speech: true, density: 40, quality: 'high', vehicle: { patwal: 'sedanP', vip: 'sedanV' } });
+  const mobile = matchMedia('(pointer: coarse)').matches;
+  const settings = store.get('patwal', { volume: 0.7, subtitles: true, speech: true, density: mobile ? 20 : 40, quality: mobile ? 'low' : 'high', vehicle: { patwal: 'sedanP', vip: 'sedanV' } });
   let game = null, view = null, audio = null, camMode = 0, paused = false, running = false, last = 0, acc = 0, lastConfig = null;
   const keys = {}, touch = {};
   const app = PW.app = { get game() { return game; }, get audio() { return audio; }, get view() { return view; }, settings, heard: [] };
@@ -1074,7 +1110,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   const card = (title, text, fn, cls) => el('button', { class: 'card ' + (cls || ''), type: 'button', onclick: fn }, el('b', {}, title), el('span', {}, text));
 
   function mainMenu() {
-    running = false; stopSounds(); $('hud').hidden = true;
+    running = false; stopSounds();
+    if (view) { view.dispose(); view = null; } $('hud').hidden = true;
     screen('PATWAL INDONESIA', 'Escort and driving simulation. All VIP characters are fictional.',
       el('div', { class: 'menu' },
         btn('Play', () => lastConfig ? start(lastConfig) : roleSelect(), 'primary'), btn('Choose Role', roleSelect),
@@ -1083,7 +1120,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         btn('Garage', () => garage('patwal')), btn('Settings', settingsScreen)));
   }
   function roleSelect(free) {
-    const go = r => free === true ? start({ role: r, mission: null }) : setup(r);
+    const go = r => free === true ? start({ role: r, mission: null, vehicle: settings.vehicle[r] }) : setup(r);
     screen(free === true ? 'Free Roam: choose a role' : 'Choose Role', null,
       el('div', { class: 'cards big' },
         card('Patwal Officer', 'Lead the convoy. Sirens, warning lights, loudspeaker, radio. Chase camera.', () => go('patwal'), 'patwal'),
@@ -1134,7 +1171,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
         btn('Settings', () => settingsScreen(pauseMenu)), btn('Restart', () => start(lastConfig)), btn('Main menu', mainMenu)));
   }
   function resume() { paused = false; $('screen').hidden = true; last = performance.now(); if (audio) audio.ctx.resume(); }
-  function stopSounds() { if (audio) for (const k of Object.keys(audio.active)) audio.hold(k, null); if (window.speechSynthesis) speechSynthesis.cancel(); }
+  function stopSounds() { clearTimeout(annT); clearTimeout(endT); if (audio) for (const k of Object.keys(audio.active)) audio.hold(k, null); if (window.speechSynthesis) speechSynthesis.cancel(); }
 
   function initAudio() {
     if (!audio) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audio = PW.makeAudio(new AC(), { volume: settings.volume, panning: 'HRTF' }); }
@@ -1147,7 +1184,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.pitch = PW.clamp(pitch, 0.5, 2); u.rate = rate; u.volume = PW.clamp(volume * settings.volume, 0, 1);
     speechSynthesis.speak(u); return true;
   }
-  let inside = false, subT = 0, annT = 0;
+  let inside = false, annT, endT;
   function subtitle(who, text, kind) {
     if (!settings.subtitles) return;
     const box = $('subs'); const line = el('div', { class: 'sub-line ' + kind }, el('b', {}, who + ': '), text);
@@ -1157,10 +1194,10 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   function wire(bus) {
     bus.on('radio', m => { app.heard.push(['radio', m.text]); $('radioLast').textContent = m.who + ': ' + m.text; $('radioDot').classList.add('on'); clearTimeout(app.rt); app.rt = setTimeout(() => $('radioDot').classList.remove('on'), 2500); if (audio && game) audio.shot('radio', game.player.x, game.player.z, { level: 0.08 }); });
     bus.on('speech', e => { app.heard.push(['speech', e.text]); subtitle(e.persona.name, e.text, 'npc'); if (!audio) return; const said = speak(e.text, e.persona.pitch, e.persona.rate, e.gain * (inside ? 0.6 : 1)); if (!said) audio.shot('speech', e.x, e.z, { level: 0.5, inside, pitch: e.persona.pitch, rate: e.persona.rate, syllables: e.text.length / 3 }); });
-    bus.on('announce', a => { app.heard.push(['announce', a.text]); subtitle('TOA', a.text, 'toa'); if (!audio) return; const said = !!idVoice() && settings.speech; audio.shot('toa', a.x, a.z, { level: 0.6, inside, own: true, syllables: a.text.length / 3, chimeOnly: said }); if (said) { speechSynthesis.cancel(); setTimeout(() => speak(a.text, 0.9, 1, inside ? 0.6 : 1), 350); } });
+    bus.on('announce', a => { app.heard.push(['announce', a.text]); subtitle('TOA', a.text, 'toa'); if (!audio) return; const said = !!idVoice() && settings.speech; audio.shot('toa', a.x, a.z, { level: 0.6, inside, own: true, syllables: a.text.length / 3, chimeOnly: said }); if (said) { speechSynthesis.cancel(); annT = setTimeout(() => speak(a.text, 0.9, 1, inside ? 0.6 : 1), 350); } });
     bus.on('sound', s => { if (audio) audio.shot(s.name, s.x, s.z, { own: s.own, inside, level: s.name === 'whistle' ? 0.25 : 0.3 }); });
     bus.on('penalty', p => toast(p.text));
-    bus.on('mission_end', r => setTimeout(() => {
+    bus.on('mission_end', r => endT = setTimeout(() => {
       paused = true; stopSounds();
       screen(r.failed ? 'Mission failed' : 'Mission complete', `Score ${r.score}/100 · ${Math.round(r.time)} s · comfort ${Math.round(r.stats.comfort)} · reputation ${Math.round(r.stats.reputation)} · collisions ${r.stats.collisions}`,
         el('div', { class: 'row' }, btn('Retry', () => start(lastConfig), 'primary'), btn('Main menu', mainMenu)));
@@ -1171,14 +1208,25 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 
   function start(cfg) {
     lastConfig = cfg; initAudio(); stopSounds();
-    if (view) view.dispose();
+    if (view) { view.dispose(); view = null; }
     const bus = PW.makeBus(); wire(bus);
+    clearTimeout(toastT); $('toast').hidden = true;
+    inside = false;
     $('subs').innerHTML = ''; $('radioLast').textContent = ''; app.heard.length = 0;
     game = PW.makeGame(Object.assign({ density: settings.density, bus, seed: (Date.now() % 100000) || 1 }, cfg));
     // the opening radio call was emitted during construction
     if (game.radio.length) $('radioLast').textContent = game.radio[game.radio.length - 1].who + ': ' + game.radio[game.radio.length - 1].text;
     const old = $('view'), canvas = old.cloneNode(); old.replaceWith(canvas);
-    view = PW.makeRenderer(canvas, game, settings.quality); view.resize(innerWidth, innerHeight);
+    try {
+      view = PW.makeRenderer(canvas, game, settings.quality);
+      view.resize(innerWidth, innerHeight);
+    } catch (error) {
+      console.error(error);
+      running = false;
+      $('hud').hidden = true;
+      screen('Tampilan 3D gagal dimuat', 'Periksa dukungan WebGL dan akselerasi grafis browser.', btn('Main menu', mainMenu));
+      return;
+    }
     camMode = 0; paused = false; running = true;
     $('screen').hidden = true; $('hud').hidden = false; $('radioMenu').hidden = true; $('toaMenu').hidden = true;
     const patwal = game.role === 'patwal';

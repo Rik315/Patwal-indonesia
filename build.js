@@ -50,7 +50,8 @@ function build() {
     ))
   ].join('\n');
 
-  const output = html.replace(marker, scripts);
+  // A replacement string would expand $& inside minified JavaScript.
+  const output = html.replace(marker, () => scripts);
 
   fs.mkdirSync(DIST, { recursive: true });
   fs.writeFileSync(TEMP_OUTPUT, output, 'utf8');

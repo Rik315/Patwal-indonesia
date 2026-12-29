@@ -31,3 +31,12 @@ jobs:
         run: npm run build
       - name: Verify production artifact
         run: test -s dist/index.html
+      - name: Verify tracked build
+        run: git diff --exit-code --stat -- dist/index.html
+      - name: Install Playwright
+        run: python3 -m pip install playwright==1.51.0
+      - name: Exercise game in Chrome
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+          PYTHONUNBUFFERED: '1'
+        run: npm run test:browser

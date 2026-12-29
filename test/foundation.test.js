@@ -22,7 +22,12 @@ test('production build completes and emits a self-contained HTML file', () => {
   const html = fs.readFileSync(distFile, 'utf8');
   assert.ok(html.length > 100_000, 'bundled HTML should contain the Three.js runtime and game modules');
   assert.ok(html.includes('<canvas id="view">'), 'game canvas should be present in output');
-  assert.match(html, /THREE/);
+  assert.ok(!html.includes('<!--SCRIPTS-->'), 'template marker leaked into JavaScript');
+  const scripts = Array.from(html.matchAll(/<script>\n([\s\S]*?)\n<\/script>/g), m => m[1]);
+  assert.equal(scripts.length, 10);
+  const three = fs.readFileSync(path.join(root, 'node_modules/three/build/three.min.js'), 'utf8');
+  assert.ok(scripts[0] === three, 'embedded runtime must preserve replacement tokens like $&');
+  for (const script of scripts) new (require('node:vm').Script)(script);
   assert.match(html, /PW\.makeGame/);
   assert.match(html, /PW\.app/);
 });

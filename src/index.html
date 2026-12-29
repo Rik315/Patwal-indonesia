@@ -54,6 +54,25 @@ body[data-role=vip] .patwalOnly,body[data-role=patwal] .vipOnly{display:none}
 #horns button{background:#0f1a33cc;touch-action:none;font-size:13px}
 @media (max-width:700px){#speedBox{bottom:88px;min-width:74px}#speed{font-size:22px}#subs{bottom:196px}#map{width:96px;height:96px}#tools{top:110px;width:96px}#top{max-width:calc(100% - 118px);font-size:12px}.pad button{width:62px;height:62px}.big .card{min-height:130px}}
 @media (max-height:640px){#horns{left:10px;right:auto}#map{width:84px;height:84px}#tools{top:98px;display:grid;grid-template-columns:1fr 1fr;width:176px}#subs{bottom:90px;width:min(420px,50%)}}
+#toast{pointer-events:none}
+.pop{max-height:90vh;overflow:auto}
+@media(max-width:700px){
+  #horns{left:10px;right:auto}
+  #speedBox{bottom:10px;min-width:54px;padding:4px;font-size:11px}
+  .pad button{width:min(62px,17vw);height:min(62px,17vw);padding:0}
+  #tools button{padding:6px 2px;font-size:12px}
+}
+@media(max-height:640px) and (min-width:501px){
+  #top{max-width:calc(100% - 204px);font-size:11px}
+  #objective{font-size:12px}
+  #tools{top:84px;width:185px;gap:4px;grid-template-columns:1fr 1fr}
+  #tools button{padding:3px 1px;font-size:11px;height:clamp(30px,9vh,40px)}
+  #map{width:70px;height:70px}
+}
+@media(max-width:500px) and (max-height:640px){
+  #tools{width:96px;display:flex;gap:3px}
+  #tools button{padding:4px 1px}
+}
 </style></head><body>
 <canvas id="view"></canvas>
 <div id="hud" hidden>
